@@ -1,27 +1,115 @@
-
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { useState } from 'react';
+import {
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import KartuArtikel from '../components/KartuArtikel';
 import { WARNA } from '../constants/warna';
 import { DAFTAR_ARTIKEL } from '../data/artikel';
 
 export default function Beranda() {
+  const [disukai, setDisukai] = useState([]);
+  const [katakunci, setKataKunci] = useState('');
+  const [urutPopuler, setUrutPopuler] = useState(false);
+
+  function ubahSuka(id) {
+    if (disukai.includes(id)) {
+      setDisukai(disukai.filter((idArtikel) => idArtikel !== id));
+    } else {
+      setDisukai([...disukai, id]);
+    }
+  }
+
+  const kata = katakunci.toLowerCase();
+
+  const artikelTersaring = DAFTAR_ARTIKEL.filter(
+    (artikel) =>
+      artikel.title.toLowerCase().includes(kata) ||
+      artikel.tags.some((tag) => tag.toLowerCase().includes(kata))
+  );
+
+  const artikelTampil = urutPopuler
+    ? [...artikelTersaring].sort((a, b) => b.views - a.views)
+    : artikelTersaring;
+
   return (
-    <ScrollView
-      style={styles.layar}
-      contentContainerStyle={styles.isi}
-    >
-      <Text style={styles.sapaan}>Selamat datang di Warta 👋</Text>
+    <View style={styles.layar}>
+      <View style={styles.kepala}>
+        <Text style={styles.sapaan}>Selamat membaca 👋</Text>
+        <Text style={styles.judul}>Temukan bacaan menarik</Text>
 
-      <Text style={styles.judul}>Temukan Berita dan Cerita</Text>
+        <View style={styles.kotakCari}>
+          <Ionicons name="search" size={20} color={WARNA.teksRedup} />
+          <TextInput
+            style={styles.inputCari}
+            placeholder="Cari judul atau tag artikel..."
+            placeholderTextColor={WARNA.teksRedup}
+            value={katakunci}
+            onChangeText={setKataKunci}
+          />
+          {katakunci !== '' && (
+            <Pressable onPress={() => setKataKunci('')} hitSlop={8}>
+              <Ionicons name="close-circle" size={20} color={WARNA.teksRedup} />
+            </Pressable>
+          )}
+        </View>
 
-      <Text style={styles.keterangan}>
-        Baca berbagai artikel menarik setiap hari.
-      </Text>
+        <View style={styles.barisInfo}>
+          <Text style={styles.jumlah}>
+            {artikelTampil.length} artikel ditemukan
+          </Text>
 
-      {DAFTAR_ARTIKEL.map((artikel) => (
-        <KartuArtikel key={artikel.id} artikel={artikel} />
-      ))}
-    </ScrollView>
+          <Pressable
+            style={[
+              styles.tombolPopuler,
+              urutPopuler && styles.tombolPopulerAktif,
+            ]}
+            onPress={() => setUrutPopuler(!urutPopuler)}
+          >
+            <Ionicons
+              name="flame"
+              size={14}
+              color={urutPopuler ? '#FFFFFF' : WARNA.utama}
+            />
+            <Text
+              style={[
+                styles.teksPopuler,
+                urutPopuler && styles.teksPopulerAktif,
+              ]}
+            >
+              Terpopuler
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <FlatList
+        data={artikelTampil}
+        keyExtractor={(artikel) => artikel.id.toString()}
+        contentContainerStyle={styles.isiDaftar}
+        renderItem={({ item }) => (
+          <KartuArtikel
+            artikel={item}
+            disukai={disukai.includes(item.id)}
+            onTekanSuka={() => ubahSuka(item.id)}
+          />
+        )}
+        ListEmptyComponent={
+          <View style={styles.kosong}>
+            <Ionicons name="newspaper-outline" size={56} color={WARNA.garis} />
+            <Text style={styles.judulKosong}>Artikel tidak ditemukan</Text>
+            <Text style={styles.teksKosong}>
+              Coba kata kunci atau tag lain, misalnya "history" atau "crime".
+            </Text>
+          </View>
+        }
+      />
+    </View>
   );
 }
 
@@ -29,8 +117,9 @@ const styles = StyleSheet.create({
   layar: {
     flex: 1,
   },
-  isi: {
-    padding: 16,
+  kepala: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
   },
   sapaan: {
     fontSize: 14,
@@ -41,11 +130,74 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: WARNA.teks,
     marginTop: 4,
+    marginBottom: 16,
   },
-  keterangan: {
+  kotakCari: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: WARNA.kartu,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: WARNA.garis,
+    paddingHorizontal: 12,
+  },
+  inputCari: {
+    flex: 1,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: WARNA.teks,
+  },
+  barisInfo: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 12,
+    marginBottom: 12,
+  },
+  jumlah: {
     fontSize: 13,
     color: WARNA.teksRedup,
-    marginTop: 6,
-    marginBottom: 20,
+  },
+  tombolPopuler: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    backgroundColor: WARNA.utamaMuda,
+  },
+  tombolPopulerAktif: {
+    backgroundColor: WARNA.utama,
+  },
+  teksPopuler: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: WARNA.utama,
+  },
+  teksPopulerAktif: {
+    color: '#FFFFFF',
+  },
+  isiDaftar: {
+    paddingHorizontal: 16,
+    paddingBottom: 24,
+  },
+  kosong: {
+    alignItems: 'center',
+    paddingTop: 48,
+    paddingHorizontal: 32,
+  },
+  judulKosong: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: WARNA.teks,
+    marginTop: 12,
+  },
+  teksKosong: {
+    fontSize: 14,
+    color: WARNA.teksRedup,
+    textAlign: 'center',
+    marginTop: 4,
   },
 });
